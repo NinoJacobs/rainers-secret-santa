@@ -43,7 +43,7 @@ async function spin(){
  try{
   const data=await api('/spin',{name});accept(data.event);
   const index=before.indexOf(data.result.recipient);if(index<0)throw Error('Your result is saved. Reconnect to reveal it.');
-  const step=360/before.length,target=360*6+(360-((index+.5)*step)%360);
+  const step=360/before.length,target=before.length===1?360*6:360*6+(360-((index+.5)*step)%360);
   $('#spin span').textContent='A little Christmas magic…';$('#wheel-stage').classList.add('is-spinning');
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){rotating=$('#wheel-disc').animate([{transform:'rotate(0deg)'},{transform:`rotate(${target}deg)`}],{duration:4400,easing:'cubic-bezier(.12,.72,.15,1)',fill:'forwards'});await rotating.finished;await new Promise(r=>setTimeout(r,450));}
   result=data.result;secretVisible=true;$('#message').textContent='';

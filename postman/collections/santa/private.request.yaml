@@ -1,0 +1,11 @@
+$kind: http-request
+name: Private result requires a key
+method: GET
+url: '{{baseUrl}}/me'
+order: 3000
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Anonymous result access denied', () => pm.response.to.have.status(401));
+      pm.test('No private result returned', () => pm.expect(pm.response.json()).not.to.have.property('result'));
+    language: text/javascript

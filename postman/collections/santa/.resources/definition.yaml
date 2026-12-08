@@ -1,0 +1,4 @@
+$kind: collection
+name: Rainers Secret Santa — read-only checks
+variables:
+  baseUrl: https://br-divine-cloud-bhyqtj9e-santa.compute.c-10.eu-central-1.aws.neon.tech

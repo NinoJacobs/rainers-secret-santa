@@ -1,0 +1,20 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {NAMES,freshDraw,publicEvent,candidates,myResult,spin} from '../draw.js';
+test('fresh event has exactly the seven requested names and no private data',()=>{const e=publicEvent(freshDraw());assert.deepEqual(e.names,['Leo','Malcolm','Ramzay','Theo','Sandy','Kathy','Joy']);assert.equal(e.remaining.length,7);assert.deepEqual(e.drawn,[]);assert(!('claims'in e));assert(!('assignments'in e));});
+test('every possible permitted draw in a fixed giver order finishes without duplicates or self draws',()=>{
+ let completions=0;
+ function visit(state,index){if(index===7){assert.equal(new Set(Object.values(state.assignments)).size,7);for(const name of NAMES)assert.notEqual(state.assignments[name],name);completions++;return;}
+  const name=NAMES[index];const choices=candidates(state,name);assert(choices.length);
+  for(let i=0;i<choices.length;i++){const copy=structuredClone(state);spin(copy,name,'claim-'+name,()=>i);visit(copy,index+1);}
+ }
+ visit(freshDraw(),0);assert.equal(completions,1854);
+});
+test('arbitrary giver orders complete without leaving the last person their own name',()=>{
+ for(let run=0;run<400;run++){const state=freshDraw(),order=[...NAMES].sort(()=>Math.random()-.5);for(const name of order){const result=spin(state,name,'claim-'+name);assert.notEqual(result.name,result.recipient);}assert.equal(new Set(Object.values(state.assignments)).size,7);}
+});
+test('one giver and one browser can draw only once; matching retries and recovery return same result',()=>{
+ const state=freshDraw(),r=spin(state,'Leo','private-key',()=>0),before=JSON.stringify(state);assert.deepEqual(spin(state,'Leo','private-key'),r);assert.deepEqual(myResult(state,'private-key'),r);assert.equal(myResult(state,'outsider'),null);assert.throws(()=>spin(state,'Leo','other-key'),{status:409});assert.throws(()=>spin(state,'Kathy','private-key'),{status:409});assert.throws(()=>spin(state,'Nino','other-key'),{status:400});assert.equal(JSON.stringify(state),before);
+});
+test('a recipient is removed but can still draw as a giver',()=>{
+ const state=freshDraw(),r=spin(state,'Leo','key-Leo',()=>0);assert(!publicEvent(state).remaining.includes(r.recipient));assert(!publicEvent(state).drawn.includes(r.recipient));const other=spin(state,r.recipient,'key-'+r.recipient);assert.notEqual(other.recipient,r.recipient);
+});
+test('last draw avoids self-match trap',()=>{const state=freshDraw();state.names=['Leo','Joy','Kathy'];assert.deepEqual(candidates(state,'Leo').sort(),['Joy','Kathy']);spin(state,'Leo','leo',()=>0);const next=candidates(state,'Joy');assert.equal(next.length,1);assert.equal(next[0],'Kathy');spin(state,'Joy','joy');assert.equal(spin(state,'Kathy','kathy').recipient,'Leo');});

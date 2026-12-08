@@ -1,0 +1,34 @@
+# Rainers Secret Santa
+
+A minimal Christmas draw for **Leo, Malcolm, Ramzay, Theo, Sandy, Kathy and Joy**. GitHub Pages serves the mobile-friendly wheel; an independent Neon Function (`santa`) and `santa_*` Postgres tables store the shared draw.
+
+## How to play
+
+Each person opens the site on **their own phone/browser**, chooses their own name, and spins once. The name under the pointer is their gift recipient. Recipients leave the shared wheel; people who have spun cannot draw again. Nobody draws themselves, and the algorithm preserves a valid final draw for the last person. Matching retries reopen the saved result instead of rerolling.
+
+Use **Hide my name** for privacy. Return on the same browser to reopen the result. Keep browser data until Christmas: losing the browser key does not unlock a second spin. Names are selected on trust, without passwords; the first spin claims a name. Pairings are not published, although changes to the public remaining-name list can reveal clues.
+
+## Development
+
+- `npm install`, `npm run dev` (port 5180)
+- `npm test` (six rule tests, including all 1,854 non-self assignments for a fixed giver order)
+- `npx tsc --noEmit`, `npm run build` (static output in `docs/`, relative asset paths)
+- Ignored `.env.local` and `.env.main` hold branch database connections. Never commit them. The frontend has only the public API origin in `config.js`.
+- `node --env-file=.env.local --import tsx scripts/migrate.ts` creates only missing tables/draws and preserves existing results.
+- `neon deploy --project-id dawn-firefly-45573336 --branch dev --env .env.local --no-env-pull` deploys only this repository's `santa` Function. Repeat with `--branch main --env .env.main` after validation.
+
+The new service shares the existing Neon project without changing X O or 21 Cards. It needs no email service, login provider, or browser API key. No public reset route is provided. A future organizer reset must be deliberate database maintenance; normal deploys never reset the family draw.
+
+## Reproducible checks
+
+The API contract is [api/CONTRACT.md](api/CONTRACT.md). Saved read-only Postman requests in `postman/collections/santa/` check service identity, exact participants, omitted assignment maps and unauthorized private-result access. `postman collection run postman/collections/santa --report-events=false` runs 8 assertions locally; no cloud workspace binding is required. Postman initialization created local scaffolding only.
+
+Full-draw tests **consume the development draw only**:
+
+1. `node --env-file=.env.local --import tsx scripts/reset-dev.ts --development-only`
+2. `API_URL=https://br-divine-cloud-bhyqtj9e-santa.compute.c-10.eu-central-1.aws.neon.tech node scripts/check-api.mjs`
+3. Reset development again, point `config.js` at the development API, start Vite, then run `PLAYWRIGHT_PATH=/path/to/node_modules/playwright node scripts/check-browser.cjs`. Browser QA requires Playwright and the local Google Chrome installation.
+
+The reset helper refuses production credentials. API checks cover concurrent unique draws, duplicate retries, per-name/per-browser locking, private recovery and CORS. Browser checks cover rotation, simultaneous claims, all seven participants, hide/reveal, refresh recovery, completed state, connection failure and phone/tablet/desktop widths.
+
+Production verification uses **read-only** checks; the seven real participants are left unassigned for the family.

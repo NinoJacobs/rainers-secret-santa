@@ -1,0 +1,13 @@
+$kind: http-request
+name: Shared draw without pairings
+method: GET
+url: '{{baseUrl}}/event'
+order: 2000
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Event loads', () => pm.response.to.have.status(200));
+      const event = pm.response.json().event;
+      pm.test('Exactly the requested names', () => pm.expect(event.names).to.eql(['Leo','Malcolm','Ramzay','Theo','Sandy','Kathy','Joy']));
+      pm.test('No private assignment map', () => { pm.expect(event).not.to.have.property('assignments'); pm.expect(event).not.to.have.property('claims'); });
+    language: text/javascript

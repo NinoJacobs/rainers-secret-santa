@@ -5,7 +5,7 @@ app.use('*',async(c,next)=>{c.header('Cache-Control','no-store');const origin=c.
 app.use('*',cors({origin:origins,allowHeaders:['Content-Type','Authorization'],allowMethods:['GET','POST','OPTIONS'],maxAge:3600}));
 app.use('*',bodyLimit({maxSize:2048,onError:c=>c.json({error:'Request too large.'},413)}));
 app.onError((error,c)=>{if(error instanceof DrawError)return c.json({error:error.message},error.status as any);console.error('Santa API failed:',error.name);return c.json({error:'The Christmas elves lost the connection. Please try again.'},503);});
-app.get('/health',c=>c.json({ok:true,app:'Rainers Secret Santa',protocol:2}));
+app.get('/health',c=>c.json({ok:true,app:'Rainers Secret Santa',protocol:3}));
 function claim(c:any){const token=c.req.header('Authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];if(!token)throw new DrawError(401,'Reopen the page to start your private draw.');return createHash('sha256').update(token).digest('hex');}
 async function load(db:any,lock=false){const result=await db.query(`SELECT state FROM santa_events WHERE id='rainers-2026'${lock?' FOR UPDATE':''}`);if(!result.rows.length)throw new Error('Draw not initialized');return result.rows[0].state;}
 async function rate(hash:string,max=40){const r=await pool.query('INSERT INTO santa_limits(claim,bucket,count) VALUES($1,$2,1) ON CONFLICT(claim,bucket) DO UPDATE SET count=santa_limits.count+1 RETURNING count',[hash,Math.floor(Date.now()/60000)]);if(r.rows[0].count>max)throw new DrawError(429,'Please wait a minute before trying again.');}

@@ -10,4 +10,6 @@ scripts:
       const event = pm.response.json().event;
       pm.test('Exactly the requested names', () => pm.expect(event.names).to.eql(['Leo','Malcolm','Ramzay','Theo','Sandy','Kathy','Joy']));
       pm.test('No private assignment map', () => { pm.expect(event).not.to.have.property('assignments'); pm.expect(event).not.to.have.property('claims'); });
+      pm.test('No giver or recipient availability lists', () => { pm.expect(event).not.to.have.property('remaining'); pm.expect(event).not.to.have.property('drawn'); });
+      pm.test('Only anonymous progress counts', () => pm.expect(event.remainingCount + event.drawnCount).to.eql(7));
     language: text/javascript

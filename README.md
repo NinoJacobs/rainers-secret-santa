@@ -11,17 +11,17 @@ Use **Hide my name** for privacy. Return on the same browser to reopen the resul
 ## Development
 
 - `npm install`, `npm run dev` (port 5180)
-- `npm test` (six rule tests, including all 1,854 non-self assignments for a fixed giver order)
+- `npm test` (seven rule tests, including all 1,854 non-self assignments for a fixed giver order)
 - `npx tsc --noEmit`, `npm run build` (static output in `docs/`, relative asset paths)
 - Ignored `.env.local` and `.env.main` hold branch database connections. Never commit them. The frontend has only the public API origin in `config.js`.
 - `node --env-file=.env.local --import tsx scripts/migrate.ts` creates only missing tables/draws and preserves existing results.
 - `neon deploy --project-id dawn-firefly-45573336 --branch dev --env .env.local --no-env-pull` deploys only this repository's `santa` Function. Repeat with `--branch main --env .env.main` after validation.
 
-The new service shares the existing Neon project without changing X O or 21 Cards. It needs no email service, login provider, or browser API key. No public reset route is provided. A future organizer reset must be deliberate database maintenance; normal deploys never reset the family draw.
+The new service shares the existing Neon project without changing X O or 21 Cards. It needs no email service, login provider, or browser API key. The footer has a password-protected **Reset all** control for the organizer. It clears all results and unlocks all seven names, including previously used browser keys. The password is checked only on the server using `SANTA_RESET_PASSWORD` in ignored environment files; it is not included in the public frontend. Reset updates other open screens and invalidates old in-flight spin requests. Normal deploys never reset the draw.
 
 ## Reproducible checks
 
-The API contract is [api/CONTRACT.md](api/CONTRACT.md). Saved read-only Postman requests in `postman/collections/santa/` check service identity, exact participants, omitted assignment maps and unauthorized private-result access. `postman collection run postman/collections/santa --report-events=false` runs 8 assertions locally; no cloud workspace binding is required. Postman initialization created local scaffolding only.
+The API contract is [api/CONTRACT.md](api/CONTRACT.md). Saved read-only Postman requests in `postman/collections/santa/` check service identity, exact participants, omitted assignment maps and unauthorized private-result access. `postman collection run postman/collections/santa --report-events=false` runs 10 assertions locally; no cloud workspace binding is required. Postman initialization created local scaffolding only.
 
 Full-draw tests **consume the development draw only**:
 
@@ -34,3 +34,5 @@ The reset helper refuses production credentials. API checks cover concurrent uni
 Production verification uses **read-only** checks; the seven real participants are left unassigned for the family.
 
 Published fresh-draw smoke check (read-only): `PLAYWRIGHT_PATH=/path/to/node_modules/playwright TEST_URL=https://ninojacobs.github.io/rainers-secret-santa/ node scripts/check-published.cjs`. It expects all seven names to be available and blocks spin requests entirely.
+
+Reset checks: run `scripts/check-reset.mjs` with the development API and ignored `.env.local`, then use `scripts/reset-dev.ts --development-only` before `scripts/check-reset-browser.cjs`. Successful reset tests are restricted to development. The production draw is preserved during deployment.

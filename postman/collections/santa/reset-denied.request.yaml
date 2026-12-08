@@ -1,0 +1,21 @@
+$kind: http-request
+name: Wrong reset password is denied
+method: POST
+url: '{{baseUrl}}/reset'
+order: 4000
+headers:
+  Content-Type: application/json
+  Authorization: 'Bearer {{testKey}}'
+body:
+  type: json
+  content: '{"password":"deliberately-incorrect-test-value","generation":1}'
+scripts:
+  - type: beforeRequest
+    code: |-
+      pm.variables.set('testKey', pm.variables.replaceIn('{{$randomUUID}}{{$randomUUID}}').replace(/-/g, '').toLowerCase());
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('Incorrect reset password is forbidden', () => pm.response.to.have.status(403));
+      pm.test('No new draw or private result returned', () => { pm.expect(pm.response.json()).not.to.have.property('event'); pm.expect(pm.response.json()).not.to.have.property('result'); });
+    language: text/javascript

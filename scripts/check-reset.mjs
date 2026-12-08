@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';import {randomBytes} from 'node:crypto';
+const API=process.env.API_URL,password=process.env.SANTA_RESET_PASSWORD;if(!API?.includes('br-divine-cloud-bhyqtj9e-santa')||!password)throw Error('Reset integration checks require the development API and server reset password.');const token=randomBytes(32).toString('hex');
+async function call(path,data){const r=await fetch(API+path,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+token,...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined});return{status:r.status,...await r.json()};}
+let e=(await call('/event')).event;
+const initial=await call('/reset',{password,generation:e.generation});assert.equal(initial.status,200);e=initial.event;assert.equal(e.remaining.length,7);
+const drawn=await call('/spin',{name:'Leo',generation:e.generation});assert.equal(drawn.status,200);const before=(await call('/event')).event;
+const bad=await call('/reset',{password:'incorrect-test-password',generation:e.generation});assert.equal(bad.status,403);assert.deepEqual((await call('/event')).event,before);
+const reset=await call('/reset',{password,generation:e.generation});assert.equal(reset.status,200);assert.equal(reset.event.generation,e.generation+1);assert(reset.event.revision>before.revision);assert.deepEqual(reset.event.drawn,[]);assert.equal(reset.event.remaining.length,7);assert.equal((await call('/me')).result,null);
+assert.equal((await call('/spin',{name:'Leo',generation:e.generation})).status,409);assert.equal((await call('/reset',{password,generation:e.generation})).status,409);assert.equal((await call('/spin',{name:'Leo',generation:reset.event.generation})).status,200);
+const cleanup=await call('/reset',{password,generation:reset.event.generation});assert.equal(cleanup.status,200);console.log('PASS development reset API: wrong password leaves state untouched; correct reset clears all results and claims; revisions advance; old spins/resets rejected; existing browser can spin again.');

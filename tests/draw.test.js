@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {NAMES,freshDraw,publicEvent,candidates,myResult,spin} from '../draw.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {NAMES,freshDraw,publicEvent,candidates,myResult,spin,resetDraw} from '../draw.js';
 test('fresh event has exactly the seven requested names and no private data',()=>{const e=publicEvent(freshDraw());assert.deepEqual(e.names,['Leo','Malcolm','Ramzay','Theo','Sandy','Kathy','Joy']);assert.equal(e.remaining.length,7);assert.deepEqual(e.drawn,[]);assert(!('claims'in e));assert(!('assignments'in e));});
 test('every possible permitted draw in a fixed giver order finishes without duplicates or self draws',()=>{
  let completions=0;
@@ -18,3 +18,10 @@ test('a recipient is removed but can still draw as a giver',()=>{
  const state=freshDraw(),r=spin(state,'Leo','key-Leo',()=>0);assert(!publicEvent(state).remaining.includes(r.recipient));assert(!publicEvent(state).drawn.includes(r.recipient));const other=spin(state,r.recipient,'key-'+r.recipient);assert.notEqual(other.recipient,r.recipient);
 });
 test('last draw avoids self-match trap',()=>{const state=freshDraw();state.names=['Leo','Joy','Kathy'];assert.deepEqual(candidates(state,'Leo').sort(),['Joy','Kathy']);spin(state,'Leo','leo',()=>0);const next=candidates(state,'Joy');assert.equal(next.length,1);assert.equal(next[0],'Kathy');spin(state,'Joy','joy');assert.equal(spin(state,'Kathy','kathy').recipient,'Leo');});
+
+
+test('reset clears every result and claim, advances version, and unlocks the same browser',()=>{
+ const state=freshDraw();spin(state,'Leo','same-browser');spin(state,'Joy','other-browser');const before=JSON.stringify(state),next=resetDraw(state);
+ assert.equal(next.revision,state.revision+1);assert.equal(next.generation,2);assert.equal(publicEvent(next).remaining.length,7);assert.deepEqual(publicEvent(next).drawn,[]);assert.equal(myResult(next,'same-browser'),null);assert.equal(JSON.stringify(state),before);assert.equal(spin(next,'Leo','same-browser').name,'Leo');
+ const legacy=freshDraw();delete legacy.generation;assert.equal(resetDraw(legacy).generation,2);
+});

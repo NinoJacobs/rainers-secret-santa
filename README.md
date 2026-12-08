@@ -32,3 +32,5 @@ Full-draw tests **consume the development draw only**:
 The reset helper refuses production credentials. API checks cover concurrent unique draws, duplicate retries, per-name/per-browser locking, private recovery and CORS. Browser checks cover rotation, simultaneous claims, all seven participants, hide/reveal, refresh recovery, completed state, connection failure and phone/tablet/desktop widths.
 
 Production verification uses **read-only** checks; the seven real participants are left unassigned for the family.
+
+Published fresh-draw smoke check (read-only): `PLAYWRIGHT_PATH=/path/to/node_modules/playwright TEST_URL=https://ninojacobs.github.io/rainers-secret-santa/ node scripts/check-published.cjs`. It expects all seven names to be available and blocks spin requests entirely.
